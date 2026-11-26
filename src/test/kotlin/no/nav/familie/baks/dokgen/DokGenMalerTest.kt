@@ -118,6 +118,100 @@ class DokGenMalerTest {
     }
 
     @Test
+    fun `ordinær barnetrygd utelater vedleggsseksjonen når dokumentasjonslisten er tom`() {
+        val data =
+            testdata("soknad/testdata/minimal-bokmal.json") +
+                dokumentfelter("Ordinær barnetrygd") +
+                mapOf("antallEøsSteg" to 0, "dokumentasjon" to emptyList<Any>())
+
+        val dokument = Jsoup.parse(dokGen.lagHtmlTilPdf("soknad", data))
+
+        val innhold = dokument.select("#content").text()
+        assertFalse(innhold.contains("Liste over vedlegg"))
+        assertTrue(dokument.select("#content div.soknad-section").none { it.text().isBlank() })
+        assertTrue(innhold.contains("Om barna dine"))
+    }
+
+    @Test
+    fun `ordinær barnetrygd viser vedleggsseksjonen når dokumentasjonslisten har ett element`() {
+        val data =
+            testdata("soknad/testdata/minimal-bokmal.json") +
+                dokumentfelter("Ordinær barnetrygd") +
+                mapOf(
+                    "antallEøsSteg" to 0,
+                    "dokumentasjon" to
+                        listOf(
+                            mapOf(
+                                "dokumentasjonsbehov" to "AVTALE_DELT_BOSTED",
+                                "dokumentasjonSpråkTittel" to "Avtale om delt bosted",
+                                "harSendtInn" to false,
+                                "opplastedeVedlegg" to emptyList<Any>(),
+                            ),
+                        ),
+                )
+
+        val dokument = Jsoup.parse(dokGen.lagHtmlTilPdf("soknad", data))
+
+        val innhold = dokument.select("#content").text()
+        assertTrue(innhold.contains("Liste over vedlegg"))
+        assertTrue(innhold.contains("Avtale om delt bosted"))
+    }
+
+    @Test
+    fun `utvidet barnetrygd utelater vedleggsseksjonen når dokumentasjonslisten er tom`() {
+        val grunnlag = testdata("soknad-utvidet/testdata/minimal-engelsk.json")
+        val barn =
+            (grunnlag["barn"] as List<*>).map {
+                (it as Map<*, *>) + ("registrertBostedType" to felt("IKKE_FYLT_INN", "Address"))
+            }
+        val data =
+            grunnlag +
+                dokumentfelter("Extended child benefit") +
+                mapOf("barn" to barn, "antallEøsSteg" to 0, "dokumentasjon" to emptyList<Any>())
+
+        val dokument = Jsoup.parse(dokGen.lagHtmlTilPdf("soknad-utvidet", data))
+
+        val innhold = dokument.select("#content").text()
+        assertFalse(innhold.contains("List of attachments"))
+        assertTrue(dokument.select("#content div.soknad-section").none { it.text().isBlank() })
+        assertTrue(innhold.contains("About your children"))
+    }
+
+    @Test
+    fun `kontantstøtte utelater vedleggsseksjonen når dokumentasjonslisten er tom`() {
+        val data = kontantstotteData() + mapOf("dokumentasjon" to emptyList<Any>())
+
+        val dokument = Jsoup.parse(dokGen.lagHtmlTilPdf("kontantstotte-soknad", data))
+
+        val seksjonstitler = dokument.select("h2.soknad-seksjon-tittel")
+        assertTrue(seksjonstitler.none { it.text().endsWith("Vedlegg") })
+        assertTrue(seksjonstitler.any { it.text().endsWith("Om deg") })
+    }
+
+    @Test
+    fun `kontantstøtte viser vedleggsseksjonen når dokumentasjonslisten har ett element`() {
+        val data =
+            kontantstotteData() +
+                mapOf(
+                    "dokumentasjon" to
+                        listOf(
+                            mapOf(
+                                "dokumentasjonsbehov" to "BEKREFTELESE_PÅ_BARNEHAGEPLASS",
+                                "dokumentasjonSpråkTittel" to "Bekreftelse på barnehageplass",
+                                "harSendtInn" to false,
+                                "opplastedeVedlegg" to emptyList<Any>(),
+                            ),
+                        ),
+                )
+
+        val dokument = Jsoup.parse(dokGen.lagHtmlTilPdf("kontantstotte-soknad", data))
+
+        val seksjonstitler = dokument.select("h2.soknad-seksjon-tittel")
+        assertTrue(seksjonstitler.any { it.text().endsWith("Vedlegg") })
+        assertTrue(dokument.select("#content").text().contains("Bekreftelse på barnehageplass"))
+    }
+
+    @Test
     fun `tittel for tidligere samboer settes inn som ren tekst og tolkes ikke som formatstreng`() {
         val grunnlag = testdata("soknad-utvidet/testdata/minimal-engelsk.json")
         val søker =

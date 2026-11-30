@@ -1,5 +1,5 @@
-{{#if dokumentasjon}}
-    {{#> kontantstotte-soknad/seksjon seksjon-nummer=section-number tittel=@root.teksterTilPdf.vedlegg}}
+{{#> kontantstotte-soknad/seksjon seksjon-nummer=section-number tittel=@root.teksterTilPdf.vedlegg}}
+    {{#if dokumentasjon}}
         {{#each dokumentasjon }}
             <div class="soknad-sporsmal-med-svar">
                     <p class="soknad-sporsmal">
@@ -14,5 +14,9 @@
                 </p>
             </div>
         {{/each}}
-    {{/kontantstotte-soknad/seksjon}}
-{{/if}}
+    {{else}}
+        <div class="soknad-sporsmal-med-svar">
+            <p>{{ @root.teksterTilPdf.ingenVedlegg }}</p>
+        </div>
+    {{/if}}
+{{/kontantstotte-soknad/seksjon}}

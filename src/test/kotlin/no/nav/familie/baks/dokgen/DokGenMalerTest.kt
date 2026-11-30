@@ -118,24 +118,25 @@ class DokGenMalerTest {
     }
 
     @Test
-    fun `ordinær barnetrygd utelater vedleggsseksjonen når dokumentasjonslisten er tom`() {
+    fun `ordinær barnetrygd viser ingen vedlegg under vedleggsoverskriften når dokumentasjonslisten er tom`() {
         val data =
-            testdata("soknad/testdata/minimal-bokmal.json") +
+            medTekst(testdata("soknad/testdata/minimal-bokmal.json"), "teksterUtenomSpørsmål", "Ingen vedlegg") +
                 dokumentfelter("Ordinær barnetrygd") +
                 mapOf("antallEøsSteg" to 0, "dokumentasjon" to emptyList<Any>())
 
         val dokument = Jsoup.parse(dokGen.lagHtmlTilPdf("soknad", data))
 
-        val innhold = dokument.select("#content").text()
-        assertFalse(innhold.contains("Liste over vedlegg"))
-        assertTrue(dokument.select("#content div.soknad-section").none { it.text().isBlank() })
-        assertTrue(innhold.contains("Om barna dine"))
+        val vedleggsseksjon =
+            dokument.select("#content div.soknad-section").single {
+                it.selectFirst("h3")?.text()?.endsWith("Liste over vedlegg") == true
+            }
+        assertEquals("6. Liste over vedlegg Ingen vedlegg", vedleggsseksjon.text())
     }
 
     @Test
-    fun `ordinær barnetrygd viser vedleggsseksjonen når dokumentasjonslisten har ett element`() {
+    fun `ordinær barnetrygd viser vedlegget og ikke ingen vedlegg når dokumentasjonslisten har ett element`() {
         val data =
-            testdata("soknad/testdata/minimal-bokmal.json") +
+            medTekst(testdata("soknad/testdata/minimal-bokmal.json"), "teksterUtenomSpørsmål", "Ingen vedlegg") +
                 dokumentfelter("Ordinær barnetrygd") +
                 mapOf(
                     "antallEøsSteg" to 0,
@@ -152,14 +153,17 @@ class DokGenMalerTest {
 
         val dokument = Jsoup.parse(dokGen.lagHtmlTilPdf("soknad", data))
 
-        val innhold = dokument.select("#content").text()
-        assertTrue(innhold.contains("Liste over vedlegg"))
-        assertTrue(innhold.contains("Avtale om delt bosted"))
+        val vedleggsseksjon =
+            dokument.select("#content div.soknad-section").single {
+                it.selectFirst("h3")?.text()?.endsWith("Liste over vedlegg") == true
+            }
+        assertTrue(vedleggsseksjon.text().contains("Avtale om delt bosted"))
+        assertFalse(vedleggsseksjon.text().contains("Ingen vedlegg"))
     }
 
     @Test
-    fun `utvidet barnetrygd utelater vedleggsseksjonen når dokumentasjonslisten er tom`() {
-        val grunnlag = testdata("soknad-utvidet/testdata/minimal-engelsk.json")
+    fun `utvidet barnetrygd viser ingen vedlegg under vedleggsoverskriften når dokumentasjonslisten er tom`() {
+        val grunnlag = medTekst(testdata("soknad-utvidet/testdata/minimal-engelsk.json"), "teksterUtenomSpørsmål", "No attachments")
         val barn =
             (grunnlag["barn"] as List<*>).map {
                 (it as Map<*, *>) + ("registrertBostedType" to felt("IKKE_FYLT_INN", "Address"))
@@ -171,27 +175,30 @@ class DokGenMalerTest {
 
         val dokument = Jsoup.parse(dokGen.lagHtmlTilPdf("soknad-utvidet", data))
 
-        val innhold = dokument.select("#content").text()
-        assertFalse(innhold.contains("List of attachments"))
-        assertTrue(dokument.select("#content div.soknad-section").none { it.text().isBlank() })
-        assertTrue(innhold.contains("About your children"))
+        val vedleggsseksjon =
+            dokument.select("#content div.soknad-section").single {
+                it.selectFirst("h3")?.text()?.endsWith("List of attachments") == true
+            }
+        assertTrue(vedleggsseksjon.text().endsWith("List of attachments No attachments"))
     }
 
     @Test
-    fun `kontantstøtte utelater vedleggsseksjonen når dokumentasjonslisten er tom`() {
-        val data = kontantstotteData() + mapOf("dokumentasjon" to emptyList<Any>())
+    fun `kontantstøtte viser ingen vedlegg under vedleggsoverskriften når dokumentasjonslisten er tom`() {
+        val data = medTekst(kontantstotteData(), "teksterTilPdf", "Ingen vedlegg") + mapOf("dokumentasjon" to emptyList<Any>())
 
         val dokument = Jsoup.parse(dokGen.lagHtmlTilPdf("kontantstotte-soknad", data))
 
-        val seksjonstitler = dokument.select("h2.soknad-seksjon-tittel")
-        assertTrue(seksjonstitler.none { it.text().endsWith("Vedlegg") })
-        assertTrue(seksjonstitler.any { it.text().endsWith("Om deg") })
+        val vedleggsseksjon =
+            dokument.select("#content section.soknad-seksjon").single {
+                it.selectFirst("h2.soknad-seksjon-tittel")?.text()?.endsWith("Vedlegg") == true
+            }
+        assertTrue(vedleggsseksjon.text().endsWith("Vedlegg Ingen vedlegg"))
     }
 
     @Test
-    fun `kontantstøtte viser vedleggsseksjonen når dokumentasjonslisten har ett element`() {
+    fun `kontantstøtte viser vedlegget og ikke ingen vedlegg når dokumentasjonslisten har ett element`() {
         val data =
-            kontantstotteData() +
+            medTekst(kontantstotteData(), "teksterTilPdf", "Ingen vedlegg") +
                 mapOf(
                     "dokumentasjon" to
                         listOf(
@@ -206,9 +213,12 @@ class DokGenMalerTest {
 
         val dokument = Jsoup.parse(dokGen.lagHtmlTilPdf("kontantstotte-soknad", data))
 
-        val seksjonstitler = dokument.select("h2.soknad-seksjon-tittel")
-        assertTrue(seksjonstitler.any { it.text().endsWith("Vedlegg") })
-        assertTrue(dokument.select("#content").text().contains("Bekreftelse på barnehageplass"))
+        val vedleggsseksjon =
+            dokument.select("#content section.soknad-seksjon").single {
+                it.selectFirst("h2.soknad-seksjon-tittel")?.text()?.endsWith("Vedlegg") == true
+            }
+        assertTrue(vedleggsseksjon.text().contains("Bekreftelse på barnehageplass"))
+        assertFalse(vedleggsseksjon.text().contains("Ingen vedlegg"))
     }
 
     @Test
@@ -259,6 +269,12 @@ class DokGenMalerTest {
                         "eoesForBarnTittel" to "Kontantstøtte etter EØS-reglene - Om barnet",
                     ),
             )
+
+    private fun medTekst(
+        data: Map<String, Any>,
+        tekstnøkkel: String,
+        ingenVedlegg: String,
+    ): Map<String, Any> = data + (tekstnøkkel to ((data[tekstnøkkel] as Map<*, *>) + ("ingenVedlegg" to ingenVedlegg)))
 
     private fun kontantstotteBarn(): Map<String, Any> =
         mapOf(

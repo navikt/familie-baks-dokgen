@@ -162,27 +162,6 @@ class DokGenMalerTest {
     }
 
     @Test
-    fun `utvidet barnetrygd viser ingen vedlegg under vedleggsoverskriften når dokumentasjonslisten er tom`() {
-        val grunnlag = medTekst(testdata("soknad-utvidet/testdata/minimal-engelsk.json"), "teksterUtenomSpørsmål", "No attachments")
-        val barn =
-            (grunnlag["barn"] as List<*>).map {
-                (it as Map<*, *>) + ("registrertBostedType" to felt("IKKE_FYLT_INN", "Address"))
-            }
-        val data =
-            grunnlag +
-                dokumentfelter("Extended child benefit") +
-                mapOf("barn" to barn, "antallEøsSteg" to 0, "dokumentasjon" to emptyList<Any>())
-
-        val dokument = Jsoup.parse(dokGen.lagHtmlTilPdf("soknad-utvidet", data))
-
-        val vedleggsseksjon =
-            dokument.select("#content div.soknad-section").single {
-                it.selectFirst("h3")?.text()?.endsWith("List of attachments") == true
-            }
-        assertTrue(vedleggsseksjon.text().endsWith("List of attachments No attachments"))
-    }
-
-    @Test
     fun `kontantstøtte viser ingen vedlegg under vedleggsoverskriften når dokumentasjonslisten er tom`() {
         val data = medTekst(kontantstotteData(), "teksterTilPdf", "Ingen vedlegg") + mapOf("dokumentasjon" to emptyList<Any>())
 

@@ -1,6 +1,7 @@
 <div class='soknad-section'>
 <h3>{{section-number}}.
 {{@root.teksterUtenomSpørsmål.listeOverVedlegg}}</h3>
+{{#if dokumentasjon}}
 {{#each dokumentasjon}}
 <div class='soknad-sporsmal-med-svar'>
 <p class='soknad-sporsmal'>
@@ -16,4 +17,9 @@
 </p>
 </div>
 {{/each}}
+{{else}}
+<div class='soknad-sporsmal-med-svar'>
+<p>{{@root.teksterUtenomSpørsmål.ingenVedlegg}}</p>
+</div>
+{{/if}}
 </div>

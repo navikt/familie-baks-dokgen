@@ -118,6 +118,89 @@ class DokGenMalerTest {
     }
 
     @Test
+    fun `ordinær barnetrygd viser ingen vedlegg under vedleggsoverskriften når dokumentasjonslisten er tom`() {
+        val data =
+            medTekst(testdata("soknad/testdata/minimal-bokmal.json"), "teksterUtenomSpørsmål", "Ingen vedlegg") +
+                dokumentfelter("Ordinær barnetrygd") +
+                mapOf("antallEøsSteg" to 0, "dokumentasjon" to emptyList<Any>())
+
+        val dokument = Jsoup.parse(dokGen.lagHtmlTilPdf("soknad", data))
+
+        val vedleggsseksjon =
+            dokument.select("#content div.soknad-section").single {
+                it.selectFirst("h3")?.text()?.endsWith("Liste over vedlegg") == true
+            }
+        assertEquals("6. Liste over vedlegg Ingen vedlegg", vedleggsseksjon.text())
+    }
+
+    @Test
+    fun `ordinær barnetrygd viser vedlegget og ikke ingen vedlegg når dokumentasjonslisten har ett element`() {
+        val data =
+            medTekst(testdata("soknad/testdata/minimal-bokmal.json"), "teksterUtenomSpørsmål", "Ingen vedlegg") +
+                dokumentfelter("Ordinær barnetrygd") +
+                mapOf(
+                    "antallEøsSteg" to 0,
+                    "dokumentasjon" to
+                        listOf(
+                            mapOf(
+                                "dokumentasjonsbehov" to "AVTALE_DELT_BOSTED",
+                                "dokumentasjonSpråkTittel" to "Avtale om delt bosted",
+                                "harSendtInn" to false,
+                                "opplastedeVedlegg" to emptyList<Any>(),
+                            ),
+                        ),
+                )
+
+        val dokument = Jsoup.parse(dokGen.lagHtmlTilPdf("soknad", data))
+
+        val vedleggsseksjon =
+            dokument.select("#content div.soknad-section").single {
+                it.selectFirst("h3")?.text()?.endsWith("Liste over vedlegg") == true
+            }
+        assertTrue(vedleggsseksjon.text().contains("Avtale om delt bosted"))
+        assertFalse(vedleggsseksjon.text().contains("Ingen vedlegg"))
+    }
+
+    @Test
+    fun `kontantstøtte viser ingen vedlegg under vedleggsoverskriften når dokumentasjonslisten er tom`() {
+        val data = medTekst(kontantstotteData(), "teksterTilPdf", "Ingen vedlegg") + mapOf("dokumentasjon" to emptyList<Any>())
+
+        val dokument = Jsoup.parse(dokGen.lagHtmlTilPdf("kontantstotte-soknad", data))
+
+        val vedleggsseksjon =
+            dokument.select("#content section.soknad-seksjon").single {
+                it.selectFirst("h2.soknad-seksjon-tittel")?.text()?.endsWith("Vedlegg") == true
+            }
+        assertTrue(vedleggsseksjon.text().endsWith("Vedlegg Ingen vedlegg"))
+    }
+
+    @Test
+    fun `kontantstøtte viser vedlegget og ikke ingen vedlegg når dokumentasjonslisten har ett element`() {
+        val data =
+            medTekst(kontantstotteData(), "teksterTilPdf", "Ingen vedlegg") +
+                mapOf(
+                    "dokumentasjon" to
+                        listOf(
+                            mapOf(
+                                "dokumentasjonsbehov" to "BEKREFTELESE_PÅ_BARNEHAGEPLASS",
+                                "dokumentasjonSpråkTittel" to "Bekreftelse på barnehageplass",
+                                "harSendtInn" to false,
+                                "opplastedeVedlegg" to emptyList<Any>(),
+                            ),
+                        ),
+                )
+
+        val dokument = Jsoup.parse(dokGen.lagHtmlTilPdf("kontantstotte-soknad", data))
+
+        val vedleggsseksjon =
+            dokument.select("#content section.soknad-seksjon").single {
+                it.selectFirst("h2.soknad-seksjon-tittel")?.text()?.endsWith("Vedlegg") == true
+            }
+        assertTrue(vedleggsseksjon.text().contains("Bekreftelse på barnehageplass"))
+        assertFalse(vedleggsseksjon.text().contains("Ingen vedlegg"))
+    }
+
+    @Test
     fun `tittel for tidligere samboer settes inn som ren tekst og tolkes ikke som formatstreng`() {
         val grunnlag = testdata("soknad-utvidet/testdata/minimal-engelsk.json")
         val søker =
@@ -165,6 +248,12 @@ class DokGenMalerTest {
                         "eoesForBarnTittel" to "Kontantstøtte etter EØS-reglene - Om barnet",
                     ),
             )
+
+    private fun medTekst(
+        data: Map<String, Any>,
+        tekstnøkkel: String,
+        ingenVedlegg: String,
+    ): Map<String, Any> = data + (tekstnøkkel to ((data[tekstnøkkel] as Map<*, *>) + ("ingenVedlegg" to ingenVedlegg)))
 
     private fun kontantstotteBarn(): Map<String, Any> =
         mapOf(

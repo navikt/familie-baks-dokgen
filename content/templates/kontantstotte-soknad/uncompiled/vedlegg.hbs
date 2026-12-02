@@ -1,16 +1,22 @@
 {{#> kontantstotte-soknad/seksjon seksjon-nummer=section-number tittel=@root.teksterTilPdf.vedlegg}}
-    {{#each dokumentasjon }}
-        <div class="soknad-sporsmal-med-svar">
-                <p class="soknad-sporsmal">
-                {{ add @index 1 }} {{ @root.teksterTilPdf.av }} {{ dokumentasjon.length }}: {{ dokumentasjonSpråkTittel }}
+    {{#if dokumentasjon}}
+        {{#each dokumentasjon }}
+            <div class="soknad-sporsmal-med-svar">
+                    <p class="soknad-sporsmal">
+                    {{ add @index 1 }} {{ @root.teksterTilPdf.av }} {{ dokumentasjon.length }}: {{ dokumentasjonSpråkTittel }}
+                    </p>
+                <p>
+                {{#if harSendtInn}}
+                    {{@root.teksterTilPdf.sendtInnTidligere}}
+                    {{else}}
+                        {{ opplastedeVedlegg.length }}
+                {{/if}}
                 </p>
-            <p>
-            {{#if harSendtInn}}
-                {{@root.teksterTilPdf.sendtInnTidligere}}
-                {{else}}
-                    {{ opplastedeVedlegg.length }}
-            {{/if}}
-            </p>
+            </div>
+        {{/each}}
+    {{else}}
+        <div class="soknad-sporsmal-med-svar">
+            <p>{{ @root.teksterTilPdf.ingenVedlegg }}</p>
         </div>
-    {{/each}}
+    {{/if}}
 {{/kontantstotte-soknad/seksjon}}

@@ -17,7 +17,7 @@
         <sha1/>
         <changelist>-SNAPSHOT</changelist>
         <kotlin.version>2.5.0</kotlin.version>
-        <handlebar.version>4.5.8</handlebar.version>
+        <handlebar.version>4.6.0</handlebar.version>
         <commonmark.version>0.33.0</commonmark.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
